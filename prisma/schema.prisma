@@ -1,0 +1,232 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                String   @id @default(uuid())
+  username          String   @unique
+  email             String   @unique
+  passwordHash      String
+  emailVerified     Boolean  @default(false)
+  guardEnabled      Boolean  @default(false)
+  trustedDevices    String   @default("[]")
+  displayName       String?
+  avatarUrl         String?
+  bannerUrl         String?
+  bio               String?
+  country           String?
+  level             Int      @default(1)
+  xp                Int      @default(0)
+  role              String   @default("USER")
+  profileVisibility String   @default("PUBLIC")
+  status            String?  @default("online")
+  lastOnline        DateTime?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  games            Game[]            @relation("DeveloperGames")
+  library          Library[]
+  reviews          Review[]
+  transactions     Transaction[]
+  sentRequests     Friend[]          @relation("SentRequests")
+  receivedRequests Friend[]          @relation("ReceivedRequests")
+  sentMessages     Message[]         @relation("SentMessages")
+  receivedMessages Message[]         @relation("ReceivedMessages")
+  achievements     UserAchievement[]
+  refreshTokens    RefreshToken[]
+
+  @@index([username])
+  @@index([email])
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([token])
+}
+
+model Game {
+  id             String     @id @default(uuid())
+  title          String
+  description    String
+  shortDesc      String?
+  developerId    String
+  developer      User       @relation("DeveloperGames", fields: [developerId], references: [id])
+  price          Float      @default(0)
+  currency       String     @default("USD")
+  coverImage     String?
+  bannerImage    String?
+  screenshots    String     @default("[]")
+  trailerUrl     String?
+  genres         String     @default("[]")
+  tags           String     @default("[]")
+  releaseDate    DateTime?
+  status         String     @default("PENDING")
+  rejectionNote  String?
+  filePath       String?
+  fileSize       Int?
+  version        String     @default("1.0.0")
+  previousVersion String?
+  previousFilePath String?
+  changelog      String?
+  downloadsCount Int        @default(0)
+  ratingAvg      Float      @default(0)
+  ratingCount    Int        @default(0)
+  
+  minOS          String?
+  minProcessor   String?
+  minMemory      String?
+  minStorage     String?
+  
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  library      Library[]
+  reviews      Review[]
+  transactions Transaction[]
+  achievements Achievement[]
+
+  @@index([title])
+  @@index([status])
+  @@index([developerId])
+}
+
+model Library {
+  id              String    @id @default(uuid())
+  userId          String
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  gameId          String
+  game            Game      @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  purchasedAt     DateTime  @default(now())
+  playTimeMinutes Int       @default(0)
+  lastPlayed      DateTime?
+  installed       Boolean   @default(false)
+  favorite        Boolean   @default(false)
+
+  @@unique([userId, gameId])
+  @@index([userId])
+  @@index([gameId])
+}
+
+model Friend {
+  id         String    @id @default(uuid())
+  userId     String
+  user       User      @relation("SentRequests", fields: [userId], references: [id], onDelete: Cascade)
+  friendId   String
+  friend     User      @relation("ReceivedRequests", fields: [friendId], references: [id], onDelete: Cascade)
+  status     String    @default("PENDING")
+  createdAt  DateTime  @default(now())
+  acceptedAt DateTime?
+
+  @@unique([userId, friendId])
+  @@index([userId])
+  @@index([friendId])
+}
+
+model Message {
+  id         String   @id @default(uuid())
+  senderId   String
+  sender     User     @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
+  receiverId String
+  receiver   User     @relation("ReceivedMessages", fields: [receiverId], references: [id], onDelete: Cascade)
+  content    String
+  read       Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  @@index([senderId])
+  @@index([receiverId])
+}
+
+model Review {
+  id           String   @id @default(uuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  gameId       String
+  game         Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  rating       Int
+  title        String?
+  content      String
+  recommended  Boolean  @default(true)
+  helpfulCount Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([userId, gameId])
+  @@index([gameId])
+  @@index([userId])
+}
+
+model Transaction {
+  id            String   @id @default(uuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  gameId        String
+  game          Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  amount        Float
+  currency      String   @default("USD")
+  status        String   @default("PENDING")
+  paymentMethod String?
+  createdAt     DateTime @default(now())
+
+  @@index([userId])
+  @@index([gameId])
+}
+
+model Achievement {
+  id          String   @id @default(uuid())
+  gameId      String
+  game        Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  name        String
+  description String
+  iconUrl     String?
+  xpReward    Int      @default(10)
+  rarity      Float    @default(100)
+
+  users UserAchievement[]
+
+  @@index([gameId])
+}
+
+model UserAchievement {
+  id            String      @id @default(uuid())
+  userId        String
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  achievementId String
+  achievement   Achievement @relation(fields: [achievementId], references: [id], onDelete: Cascade)
+  unlockedAt    DateTime    @default(now())
+
+  @@unique([userId, achievementId])
+  @@index([userId])
+}
+
+model Category {
+  id          String  @id @default(uuid())
+  name        String  @unique
+  slug        String  @unique
+  description String?
+  iconUrl     String?
+}
+
+model VerificationCode {
+  id        String   @id @default(uuid())
+  email     String
+  code      String
+  type      String   @default("EMAIL_VERIFY")
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([email])
+  @@index([code])
+}

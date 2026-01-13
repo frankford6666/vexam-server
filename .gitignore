@@ -1,0 +1,10 @@
+node_modules/
+.env
+*.db
+*.db-journal
+uploads/*
+!uploads/.gitkeep
+approved-games/*
+!approved-games/.gitkeep
+preview-games/*
+!preview-games/.gitkeep
